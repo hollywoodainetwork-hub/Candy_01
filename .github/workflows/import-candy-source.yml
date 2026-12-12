@@ -1,0 +1,53 @@
+name: Import Candy AI source archive
+
+on:
+  push:
+    branches:
+      - candy-ai/source-import-2.0.3
+    paths:
+      - .github/workflows/import-candy-source.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: candy-ai/source-import-2.0.3
+          persist-credentials: true
+      - name: Extract preserved application source
+        run: |
+          test -f Candy-AI-2.0.3-supabase-aligned.zip
+          unzip -oq Candy-AI-2.0.3-supabase-aligned.zip -d .
+          test -f candy-ai/package.json
+          node -e "const fs=require('fs');const p='candy-ai/package.json';const j=JSON.parse(fs.readFileSync(p,'utf8'));j.version='2.0.3';fs.writeFileSync(p,JSON.stringify(j,null,2)+'\\n')"
+          sed -i 's/version: "2.0.1"/version: "2.0.3"/' candy-ai/server/index.js
+          rm -f candy-ai/supabase/migrations/202612100001_candy_ai_core.sql
+          rmdir candy-ai/supabase/migrations candy-ai/supabase 2>/dev/null || true
+          cat > candy-ai/IMPORT-NOTES.md <<'EOF'
+          # Candy-AI source import notes
+
+          Imported from the preserved 2.0.3 archive into this isolated branch.
+          Package and health endpoint versions are aligned to 2.0.3.
+
+          The archive's generic-table SQL migration was deliberately excluded:
+          Candy-AI Default already uses candie_conversations, candie_messages,
+          and candie_memories. No Supabase migration was run.
+
+          Configure secrets only in hosting-provider environment settings.
+          Snapp Social and its Supabase project remain untouched.
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add candy-ai
+          git commit -m "Import expanded Candy-AI 2.0.3 application source" || echo "No source changes to commit"
+          git push origin HEAD:candy-ai/source-import-2.0.3
+      - name: Install and verify
+        working-directory: candy-ai
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+          npm run build
