@@ -17,35 +17,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Extract preserved source
+      - name: Verify imported source
         run: |
-          mkdir -p work
-          unzip -q Candy-AI-2.0.3-supabase-aligned.zip -d work
-          test -f work/candy-ai/package.json
-          test -f work/candy-ai/server/index.js
-          test -f work/candy-ai/src/App.jsx
-      - name: Align package and health versions
-        working-directory: work/candy-ai
-        run: |
-          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('package.json','utf8')); p.version='2.0.3'; fs.writeFileSync('package.json', JSON.stringify(p,null,2)+'\\n');"
-          node --input-type=module -e "import fs from 'node:fs'; const p='server/index.js'; const s=fs.readFileSync(p,'utf8').replace('version: \"2.0.1\"','version: \"2.0.3\"'); fs.writeFileSync(p,s);"
+          test -f package.json
+          test -f server/index.js
+          test -f src/App.jsx
+          test ! -f supabase/migrations/202612100001_candy_ai_core.sql
       - name: Validate backend syntax
-        working-directory: work/candy-ai
         run: npm run check
       - name: Install dependencies
-        working-directory: work/candy-ai
         run: npm install --no-audit --no-fund
       - name: Build frontend
-        working-directory: work/candy-ai
         run: npm run build
       - name: Publish build artifact
         uses: actions/upload-artifact@v4
         with:
           name: candy-ai-2.0.3-build
           path: |
-            work/candy-ai/dist
-            work/candy-ai/server
-            work/candy-ai/package.json
-            work/candy-ai/.env.example
+            dist
+            server
+            package.json
+            .env.example
           if-no-files-found: error
           retention-days: 14
