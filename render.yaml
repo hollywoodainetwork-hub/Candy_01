@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: candy-ai-backend
+    runtime: node
+    plan: free
+    branch: import/candy-ai-2.0.3
+    buildCommand: npm install --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: CLIENT_ORIGINS
+        sync: false
