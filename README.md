@@ -2,44 +2,47 @@
 
 A mobile-friendly personal AI assistant built with React/Vite, Express, Supabase Auth/Postgres, and the OpenAI Responses API.
 
-## Source package
-The current working source package is preserved in the ChatGPT Library as **Candy-AI-2.0.3-supabase-aligned.zip**. It is not yet committed as expanded source files in this repository. Do not treat this repository as deployable until the source package has been imported and verified.
+## Deployment layout
 
-## Important project separation
-- Candy-AI uses the Supabase project named **Default**.
-- Snapp Social uses a separate Supabase project. Do not connect this app to Social or run Candy migrations there.
-- The current app is aligned to the existing `candie_conversations`, `candie_messages`, and `candie_memories` tables. Do not run the legacy generic-table migration bundled in earlier packages.
+- **Frontend:** Vercel static site, built from the repository root into `dist`.
+- **Backend:** Render Node web service, configured by `render.yaml`.
+- **Database/auth:** Candy-AI's Supabase project named **Default** only.
+- **AI:** OpenAI API key stored only as a Render server environment variable.
 
-## Stack
-- React 18 + Vite
-- Express API
-- Supabase Auth and user-scoped database access with RLS
-- OpenAI API key held only on the server
+The Render blueprint is set to `autoDeploy: false` so connecting the repository does not silently publish changes. The Vercel rewrite sends `/api/*` requests to the Render backend.
 
 ## Required environment variables
 
-Server:
-- `OPENAI_API_KEY`
-- `OPENAI_MODEL` (must be a model enabled for the API account)
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- `CLIENT_ORIGINS`
-- `PORT` (optional; defaults to 3001)
+### Render backend (server-only)
+- `OPENAI_API_KEY` — secret; never commit it.
+- `OPENAI_MODEL` — a model ID enabled for the OpenAI API account.
+- `SUPABASE_URL` — URL for the Candy-AI **Default** project.
+- `SUPABASE_ANON_KEY` — publishable/anon key only; never use a service-role key.
+- `CLIENT_ORIGINS` — exact Vercel production origin, e.g. `https://your-app.vercel.app`.
+- `PORT` — supplied by Render automatically.
 
-Frontend:
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+### Vercel frontend
+- `VITE_SUPABASE_URL` — same Candy-AI **Default** project URL.
+- `VITE_SUPABASE_ANON_KEY` — same publishable/anon key. This is public by design; RLS must protect all rows.
 
-Never commit API keys, Supabase secrets, service-role keys, or a real `.env` file. The browser must use only the Supabase publishable/anon key with RLS enabled.
+## Launch sequence
 
-## Before launch
-1. Import the preserved source package into this repository.
-2. Verify package scripts and run `npm run check` and `npm run build`.
-3. Confirm the Candy-only Default Supabase project and existing `candie_*` schema.
-4. Configure environment variables in the hosting provider.
-5. Set exact production CORS origins and Supabase Auth redirect URLs.
-6. Test signup, sign-in, chat, conversation CRUD, memory CRUD, and cross-user isolation.
-7. Verify the deployed `/api/health` endpoint and authenticated chat before announcing launch.
+1. Create the Render web service from this repository and branch `import/candy-ai-2.0.3`, using the blueprint in `render.yaml`.
+2. Enter the four Render environment values above. Set `CLIENT_ORIGINS` after the Vercel URL is known.
+3. Create the Vercel project from the same repository and branch. Vercel uses `vercel.json` to build `dist` and proxy `/api/*` to the Render service.
+4. Add the two `VITE_*` environment variables in Vercel and deploy a Preview first.
+5. Set the exact Vercel origin in Render's `CLIENT_ORIGINS`, then test sign-up, sign-in, chat, conversation CRUD, saved-memory CRUD, and cross-user isolation.
+6. Add the Vercel site's URL to Supabase Auth's allowed redirect URLs. Confirm the Supabase project is **Default** before saving.
+7. Only promote to production after all checks pass.
 
-## Current status
-Repository setup and project documentation are in progress. No production deployment, live OpenAI request, or live Supabase mutation is claimed by this commit.
+## Data safety
+
+- The app uses the existing `candie_conversations`, `candie_messages`, and `candie_memories` tables with user-scoped RLS.
+- Do **not** run the legacy generic-table migration from earlier packages.
+- Do not use a Supabase service-role key in the browser or server for normal user requests.
+- Do not connect or modify Snapp Social's Supabase project.
+- No live database migration is part of deployment.
+
+## Validation
+
+GitHub Actions runs `npm run check` and `npm run build` on the import branch. A successful build proves the source compiles; it does not prove the hosting environment, API credentials, Supabase redirects, or live app are configured.
