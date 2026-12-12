@@ -1,0 +1,12 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "installCommand": "npm install --no-audit --no-fund",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://candy-ai-backend.onrender.com/api/$1"
+    }
+  ]
+}
