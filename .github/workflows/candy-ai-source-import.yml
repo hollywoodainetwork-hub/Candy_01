@@ -1,0 +1,55 @@
+name: Candy-AI source archive recovery
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/candy-ai-source-import.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  recover-and-stage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate and recover source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="Candy-AI-2.0.3-supabase-aligned.zip"
+          test -s "$archive"
+          mkdir -p /tmp/candy-extract
+          if unzip -t "$archive"; then
+            unzip -q "$archive" -d /tmp/candy-extract
+          else
+            sudo apt-get update
+            sudo apt-get install -y zip unzip
+            zip -FF "$archive" --out /tmp/candy-recovered.zip
+            unzip -t /tmp/candy-recovered.zip
+            unzip -q /tmp/candy-recovered.zip -d /tmp/candy-extract
+          fi
+          test -d /tmp/candy-extract/candy-ai
+          echo "Extracted source inventory:"
+          find /tmp/candy-extract/candy-ai -type f -printf '%P (%s bytes)\n' | sort
+
+      - name: Stage source on an isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C candy-ai-source-import
+          cp -a /tmp/candy-extract/candy-ai ./candy-ai
+          git add candy-ai
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "Import Candy-AI 2.0.3 application source"
+            git push --force-with-lease origin candy-ai-source-import
+          fi
