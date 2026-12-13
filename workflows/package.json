@@ -1,11 +1,12 @@
 {
-  "name": "hollywood-render-workflows",
+  "name": "hollywood-research-agent",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "workflows:start": "tsx src/workflows/main.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "github:run": "tsx src/workflows/github-runner.ts"
   },
   "dependencies": {
     "@renderinc/sdk": "^1.15.0"
