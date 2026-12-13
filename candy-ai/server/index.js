@@ -150,4 +150,9 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-app.listen(port, () => console.log(`Candy AI 2.0 server listening on port ${port}`));
+export default app;
+
+// Vercel imports the Express app as a serverless function. Local/Render runs still listen normally.
+if (process.env.VERCEL !== "1") {
+  app.listen(port, () => console.log(`Candy AI 2.0 server listening on port ${port}`));
+}
