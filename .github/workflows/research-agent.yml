@@ -1,4 +1,4 @@
-name: Hollywood Research Agent
+name: Hollywood Research Agent + Candy-AI Backend Checks
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - render-workflows/research-agent-v1
     paths:
       - "workflows/**"
+      - "Candy-AI-2.0.3-supabase-aligned.zip"
       - ".github/workflows/research-agent.yml"
   workflow_dispatch:
   schedule:
@@ -33,10 +34,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: workflows/package.json
 
-      - name: Install dependencies
+      - name: Install workflow dependencies
         run: npm install --no-audit --no-fund
 
       - name: Type-check workflow code
@@ -44,3 +43,49 @@ jobs:
 
       - name: Execute research agent batch
         run: npm run github:run
+
+      - name: Extract the preserved Candy-AI source package
+        working-directory: ${{ github.workspace }}
+        run: unzip -q Candy-AI-2.0.3-supabase-aligned.zip -d "${{ runner.temp }}/candy-ai-source"
+
+      - name: Install Candy-AI dependencies
+        working-directory: ${{ runner.temp }}/candy-ai-source/candy-ai
+        run: npm install --no-audit --no-fund
+        env:
+          VITE_SUPABASE_URL: https://yfdvpcbsbvujbiejrieq.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_rRtA91_Qj7pOxGOSefJMUw_G1L4mpHH
+
+      - name: Check Candy-AI backend syntax
+        working-directory: ${{ runner.temp }}/candy-ai-source/candy-ai
+        run: npm run check
+
+      - name: Build Candy-AI frontend
+        working-directory: ${{ runner.temp }}/candy-ai-source/candy-ai
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://yfdvpcbsbvujbiejrieq.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_rRtA91_Qj7pOxGOSefJMUw_G1L4mpHH
+
+      - name: Start Candy-AI API for health smoke test
+        working-directory: ${{ runner.temp }}/candy-ai-source/candy-ai
+        run: |
+          nohup node server/index.js > "${{ runner.temp }}/candy-api.log" 2>&1 &
+          echo $! > "${{ runner.temp }}/candy-api.pid"
+        env:
+          PORT: "3001"
+          OPENAI_API_KEY: "ci-placeholder-not-a-real-key"
+          OPENAI_MODEL: "ci-placeholder-no-model-call"
+          SUPABASE_URL: https://yfdvpcbsbvujbiejrieq.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_rRtA91_Qj7pOxGOSefJMUw_G1L4mpHH
+          CLIENT_ORIGINS: http://localhost:5173
+
+      - name: Verify Candy-AI API health response
+        working-directory: ${{ runner.temp }}/candy-ai-source/candy-ai
+        run: |
+          for attempt in $(seq 1 15); do
+            if curl --fail --silent http://127.0.0.1:3001/api/health -o "${{ runner.temp }}/candy-health.json"; then
+              break
+            fi
+            sleep 2
+          done
+          node --input-type=module -e 'import fs from "node:fs"; const h=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/candy-health.json", "utf8")); if (!h.ok || !h.databaseConfigured || !h.configured) { console.error(h); process.exit(1); } console.log("Candy-AI API health check passed:", JSON.stringify(h));'
