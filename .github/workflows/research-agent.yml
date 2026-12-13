@@ -3,6 +3,7 @@ name: Hollywood Research Agent
 on:
   push:
     branches:
+      - main
       - render-workflows/research-agent-v1
     paths:
       - "workflows/**"
