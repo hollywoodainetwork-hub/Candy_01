@@ -1,0 +1,46 @@
+name: Hollywood Research Agent
+
+on:
+  push:
+    branches:
+      - main
+      - render-workflows/research-agent-v1
+    paths:
+      - "workflows/**"
+      - ".github/workflows/research-agent.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hollywood-research-agent
+  cancel-in-progress: false
+
+jobs:
+  research-agent:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workflows
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: workflows/package.json
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type-check workflow code
+        run: npm run typecheck
+
+      - name: Execute research agent batch
+        run: npm run github:run
