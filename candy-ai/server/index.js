@@ -1,4 +1,6 @@
 import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import OpenAI from "openai";
@@ -148,6 +150,14 @@ app.post("/api/chat", async (req, res) => {
     console.error("Chat request failed:", error?.message || error);
     res.status(500).json({ error: "The assistant request failed. Check the server configuration and logs." });
   }
+});
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(__dirname, "../dist");
+app.use(express.static(clientDist));
+app.get("*", (req, res, next) => {
+  if (req.path.startsWith("/api/")) return next();
+  res.sendFile(path.join(clientDist, "index.html"), error => error && next(error));
 });
 
 export default app;
