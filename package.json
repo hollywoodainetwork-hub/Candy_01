@@ -1,0 +1,11 @@
+{
+  "name": "hollywood-candy-ai",
+  "private": true,
+  "version": "2.0.1",
+  "scripts": {
+    "install:app": "npm --prefix candy-ai install",
+    "check": "npm --prefix candy-ai run check",
+    "build": "npm --prefix candy-ai run build",
+    "start": "cd candy-ai && npm start"
+  }
+}
