@@ -14,6 +14,8 @@ const supabaseAuth = authClient();
 const allowedOrigins = new Set((process.env.CLIENT_ORIGINS || process.env.CLIENT_ORIGIN || "http://localhost:5173")
   .split(",").map(value => value.trim()).filter(Boolean));
 const requestBuckets = new Map();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const openapiFile = path.resolve(__dirname, "../openapi.json");
 
 app.disable("x-powered-by");
 app.use((req, res, next) => {
@@ -69,6 +71,11 @@ function requireUser(req, res, next) {
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, configured: Boolean(openai), databaseConfigured: Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY), model: model || null, version: "2.0.1" });
 });
+
+app.get("/openapi.json", (_req, res) => {
+  res.sendFile(openapiFile);
+});
+app.get("/.well-known/openapi.json", (_req, res) => res.sendFile(openapiFile));
 
 app.use("/api", (req, res, next) => req.path === "/health" ? next() : requireUser(req, res, next));
 app.use("/api", (req, res, next) => req.path === "/health" ? next() : rateLimit(req, res, next));
@@ -152,7 +159,6 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, "../dist");
 app.use(express.static(clientDist));
 app.get("*", (req, res, next) => {
