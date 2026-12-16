@@ -42,4 +42,4 @@ Never commit API keys, Supabase secrets, service-role keys, or a real `.env` fil
 7. Verify the deployed `/api/health` endpoint and authenticated chat before announcing launch.
 
 ## Current status
-Repository setup and project documentation are in progress. No production deployment, live OpenAI request, or live Supabase mutation is claimed by this commit.
+Repository setup and project documentation are in progress. No production deployment, live OpenAI request, or live Supabase mutation is claimed by this commit.make possible for chatgpt to make changes 
