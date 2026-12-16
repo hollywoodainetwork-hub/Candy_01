@@ -21,3 +21,13 @@ The API targets the existing `candie_conversations`, `candie_messages`, and `can
 ## Current limitations
 
 This is the backend source, not a public deployment. OpenAI calls require a valid API key and model ID configured in the host's secret settings. Authenticated end-to-end tests still need a real test account/session; CI only starts the API and checks its health endpoint.
+
+## ChatGPT connector setup
+
+After deployment, import `https://YOUR-CANDY-DOMAIN/openapi.json` when creating a ChatGPT app or Actions-style connector.
+
+- Use HTTP Bearer authentication.
+- Send the caller's signed-in Supabase access token as `Authorization: Bearer <token>`.
+- Keep access tokens out of prompts and never configure a Supabase service-role key.
+- The API returns only data authorized for that token through Supabase Row Level Security.
+- Repository and source changes remain controlled through the GitHub repository workflow; ChatGPT should receive API actions for app use, not credentials or deployment secrets.
