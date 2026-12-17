@@ -2,7 +2,8 @@ import {useEffect,useRef,useState} from "react";
 import {supabase} from "./supabase.js";
 import CandyAvatar from "./CandyAvatar.jsx";
 import MemoryPanel from "./MemoryPanel.jsx";
-async function api(path,token,options={}){const r=await fetch(path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...options.headers}});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.error||"Request failed");}return r.status===204?null:r.json();}
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
+async function api(path,token,options={}){const r=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...options.headers}});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.error||"Request failed");}return r.status===204?null:r.json();}
 function readCandyProfile(){try{const value=JSON.parse(localStorage.getItem("candy-ai-profile-v3")||"{}");return value&&typeof value==="object"?value:{};}catch{return {};}}
 export default function App(){
  const [savedProfile]=useState(readCandyProfile);
