@@ -97,6 +97,16 @@
                   "message": {
                     "type": "string",
                     "maxLength": 12000
+                  },
+                  "userName": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "description": "Optional preferred name for personalized responses."
+                  },
+                  "learning": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "When false, saved memories are not retrieved for this response."
                   }
                 }
               }
