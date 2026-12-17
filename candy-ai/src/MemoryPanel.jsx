@@ -1,7 +1,8 @@
 import {useEffect,useState} from "react";
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
 
 async function request(path,token,options={}) {
-  const response=await fetch(path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...options.headers}});
+  const response=await fetch(API_BASE+path,{...options,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...options.headers}});
   if(!response.ok){const body=await response.json().catch(()=>({}));throw Error(body.error||"Memory request failed.");}
   return response.status===204?null:response.json();
 }
