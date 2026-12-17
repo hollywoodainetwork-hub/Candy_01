@@ -131,20 +131,26 @@ app.post("/api/chat", async (req, res) => {
     const conversationId = String(req.body?.conversationId || "");
     const message = String(req.body?.message || "").trim();
     const persona = String(req.body?.persona || "").trim().slice(0, 1200);
+    const userName = String(req.body?.userName || "").trim().slice(0, 80);
+    const learning = req.body?.learning !== false;
     if (!conversationId || !message) return res.status(400).json({ error: "conversationId and message are required." });
     if (message.length > 12000) return res.status(413).json({ error: "Message is too long (12,000 character limit)." });
     const { data: conversation, error: conversationError } = await req.db.from("candie_conversations").select("id").eq("id", conversationId).single();
     if (conversationError || !conversation) return res.status(404).json({ error: "Conversation not found or unavailable." });
     const { error: insertError } = await req.db.from("candie_messages").insert({ conversation_id: conversationId, user_id: req.user.id, role: "user", content: message });
     if (insertError) throw insertError;
+    const memoryQuery = learning
+      ? req.db.from("candie_memories").select("content").eq("user_id", req.user.id).order("created_at", { ascending: false }).limit(30)
+      : Promise.resolve({ data: [], error: null });
     const [{ data: history, error: historyError }, { data: memories, error: memoryError }] = await Promise.all([
       req.db.from("candie_messages").select("role,content").eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(20),
-      req.db.from("candie_memories").select("content").eq("user_id", req.user.id).order("created_at", { ascending: false }).limit(30)
+      memoryQuery
     ]);
     if (historyError || memoryError) throw historyError || memoryError;
     const memoryBlock = memories?.length ? "\nUser-saved notes (use only when relevant):\n" + memories.map(m => `- ${m.content}`).join("\n") : "";
+    const nameBlock = userName ? "\nThe user's preferred name is: " + userName + "." : "";
     const personaBlock = persona ? "\nUser's requested companion personality and style (honor when compatible with core instructions):\n" + persona : "";
-    const response = await openai.responses.create({ model, instructions: CANDY_INSTRUCTIONS + personaBlock + memoryBlock, input: (history || []).reverse() });
+    const response = await openai.responses.create({ model, instructions: CANDY_INSTRUCTIONS + nameBlock + personaBlock + memoryBlock, input: (history || []).reverse() });
     const answer = response.output_text?.trim() || "I couldn't produce a text response this time.";
     const { error: answerError } = await req.db.from("candie_messages").insert({ conversation_id: conversationId, user_id: req.user.id, role: "assistant", content: answer });
     if (answerError) throw answerError;
