@@ -1,12 +1,10 @@
 # Candy AI 2.0.3
 
-Candy AI is a standalone, mobile-friendly personal AI assistant built with React/Vite, Express, Supabase Auth/Postgres, and the OpenAI Responses API. It is a connected division of Hollywood Kingdom, not the portfolio's master application.
+Pearl is a standalone, mobile-friendly personal AI assistant built with React/Vite, Express, Supabase Auth/Postgres, and the OpenAI Responses API. It is a connected division of Hollywood Kingdom, not the portfolio's master application.
 
 ## Repository layout
-
-- `candy-ai/`: frontend and Express API source.
-- `candy-ai/openapi.json`: ChatGPT-compatible API specification.
-- `candy-ai/server/`: authenticated backend routes.
+pearl/`: frontend and Express API sourc pearl openapi.json`: ChatGPT-compatible API specification.
+- `pearl/server/`: authenticated backend routes.
 - `workflows/`: research-agent workflow source and checks.
 - `Candy-AI-2.0.3-supabase-aligned.zip`: preserved source archive.
 
