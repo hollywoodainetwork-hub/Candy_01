@@ -8,4 +8,5 @@
     "build": "npm --prefix candy-ai run build",
     "start": "cd candy-ai && npm start"
   }
-}
+}# Run in your project root. The first deploy targets production.
+vercel deploy
